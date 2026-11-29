@@ -1,0 +1,364 @@
+{
+  "selector": {
+    "meter_model": {
+      "options": {
+        "mercury_200": "Меркурий 200",
+        "mercury_206": "Меркурий 206",
+        "mercury_150": "Меркурий 150",
+        "mercury_203_2td": "Меркурий 203.2TD",
+        "mercury_204": "Меркурий 204",
+        "mercury_208": "Меркурий 208",
+        "mercury_230": "Меркурий 230",
+        "mercury_231": "Меркурий 231",
+        "mercury_234": "Меркурий 234",
+        "mercury_236": "Меркурий 236",
+        "mercury_238": "Меркурий 238",
+        "mercury_350": "Меркурий 350"
+      }
+    }
+  },
+  "config": {
+    "abort": {
+      "already_configured": "Данный последовательный порт или TCP-шлюз уже настроен.",
+      "no_meters_configured": "Нет счётчиков с авторизацией.",
+      "reauth_successful": "Повторная авторизация выполнена успешно.",
+      "reconfigure_successful": "Настройки подключения обновлены."
+    },
+    "error": {
+      "cannot_connect": "Не удалось подключиться к порту, TCP-шлюзу или счётчику.",
+      "invalid_address": "Укажите корректный адрес для выбранной модели счётчика.",
+      "invalid_auth": "Ошибка авторизации. Проверьте пароль счётчика.",
+      "invalid_host": "Укажите корректный хост или IP-адрес.",
+      "invalid_name": "Имя счётчика не может быть пустым.",
+      "invalid_password": "Пароль должен содержать 6 символов или 0x и 12 hex-символов.",
+      "invalid_serial_port": "Укажите корректный путь к последовательному порту (например, /dev/ttyUSB0 или COM3)."
+    },
+    "step": {
+      "meter_model": {
+        "title": "Выбор модели счётчика",
+        "description": "Выберите модель счётчика.",
+        "data": {
+          "model": "Модель"
+        }
+      },
+      "meter": {
+        "title": "Настройка {model}",
+        "description": "Введите параметры счётчика {model}.",
+        "data": {
+          "name": "Имя",
+          "address": "Адрес",
+          "tariffs": "Тарифы",
+          "password": "Пароль"
+        },
+        "data_description": {
+          "address": "Адрес RS-485 (1–240, или 0 для одного счётчика), либо серийный номер для Меркурий 200/206.",
+          "tariffs": "Количество активных тарифов (1–4).",
+          "password": "Пароль уровня 1 (по умолчанию: 111111)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Повторная авторизация",
+        "description": "Ошибка авторизации для {name}. Введите пароль уровня 1.",
+        "data": {
+          "subentry_id": "Счётчик",
+          "password": "Пароль"
+        },
+        "data_description": {
+          "password": "Пароль уровня 1 (по умолчанию: 111111)."
+        }
+      },
+      "serial": {
+        "title": "Последовательный порт",
+        "description": "Выберите порт или введите путь к устройству.",
+        "data": {
+          "serial_port": "Последовательный порт",
+          "baudrate": "Скорость порта"
+        },
+        "data_description": {
+          "serial_port": "Например, /dev/serial/by-id/... или /dev/ttyUSB0.",
+          "baudrate": "По умолчанию — 9600 бод."
+        }
+      },
+      "tcp": {
+        "title": "TCP-шлюз",
+        "description": "Укажите хост и порт TCP-шлюза.",
+        "data": {
+          "host": "Хост",
+          "port": "Порт"
+        },
+        "data_description": {
+          "host": "Имя хоста или IP-адрес.",
+          "port": "TCP-порт (обычно 4001 или 502)."
+        }
+      },
+      "user": {
+        "title": "Тип подключения",
+        "description": "Выберите способ подключения счётчиков.",
+        "menu_options": {
+          "serial": "Последовательный порт",
+          "tcp": "TCP-шлюз"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "meter": {
+      "abort": {
+        "entry_not_loaded": "Родительская запись подключения должна быть загружена перед управлением счётчиками.",
+        "reconfigure_successful": "Настройки счётчика обновлены."
+      },
+      "entry_type": "Счётчик",
+      "error": {
+        "address_already_configured": "Счётчик с таким адресом уже настроен на этой шине.",
+        "already_configured": "Этот счётчик уже настроен на этой шине.",
+        "broadcast_multiple_meters": "Широковещательный адрес 0 можно использовать только при одном счётчике на шине.",
+        "cannot_connect": "Не удалось связаться со счётчиком.",
+        "invalid_address": "Укажите корректный адрес для выбранной модели счётчика.",
+        "invalid_auth": "Ошибка авторизации. Проверьте пароль счётчика.",
+        "invalid_name": "Имя счётчика не может быть пустым.",
+        "invalid_password": "Пароль должен содержать 6 символов или 0x и 12 hex-символов.",
+        "name_already_exists": "Счётчик с таким именем уже существует на этой шине."
+      },
+      "initiate_flow": {
+        "reconfigure": "Изменить счётчик",
+        "user": "Добавить счётчик"
+      },
+      "step": {
+        "meter": {
+          "title": "Добавление {model}",
+          "description": "Введите параметры счётчика {model}.",
+          "data": {
+            "name": "Имя",
+            "address": "Адрес",
+            "tariffs": "Тарифы",
+            "password": "Пароль"
+          },
+          "data_description": {
+            "address": "Адрес RS-485 (1–240, или 0 для одного счётчика), либо серийный номер для Меркурий 200/206.",
+            "tariffs": "Количество активных тарифов (1–4).",
+            "password": "Пароль уровня 1 (по умолчанию: 111111)."
+          }
+        },
+        "reconfigure": {
+          "title": "Изменение {model}",
+          "description": "Обновите параметры счётчика {model}.",
+          "data": {
+            "name": "Имя",
+            "address": "Адрес",
+            "tariffs": "Тарифы",
+            "password": "Новый пароль"
+          },
+          "data_description": {
+            "address": "Адрес RS-485 (1–240, или 0 для одного счётчика), либо серийный номер для Меркурий 200/206.",
+            "tariffs": "Количество активных тарифов (1–4).",
+            "password": "Оставьте пустым, чтобы сохранить текущий пароль."
+          }
+        },
+        "user": {
+          "title": "Выбор модели счётчика",
+          "description": "Выберите модель счётчика.",
+          "data": {
+            "model": "Модель"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "communication_error": {
+      "message": "Ошибка связи со счётчиком Меркурий {name}: {error}"
+    },
+    "invalid_auth": {
+      "message": "Ошибка авторизации счётчика Меркурий {name}. Обновите пароль."
+    }
+  },
+  "entity": {
+    "number": {
+      "energy_tariff_1_offset": {
+        "name": "Смещение энергии (Тариф 1)"
+      },
+      "energy_tariff_2_offset": {
+        "name": "Смещение энергии (Тариф 2)"
+      },
+      "energy_tariff_3_offset": {
+        "name": "Смещение энергии (Тариф 3)"
+      },
+      "energy_tariff_4_offset": {
+        "name": "Смещение энергии (Тариф 4)"
+      }
+    },
+    "sensor": {
+      "voltage": {
+        "name": "Напряжение"
+      },
+      "voltage_l1": {
+        "name": "Напряжение L1"
+      },
+      "voltage_l2": {
+        "name": "Напряжение L2"
+      },
+      "voltage_l3": {
+        "name": "Напряжение L3"
+      },
+      "line_voltage_l1_l2": {
+        "name": "Линейное напряжение L1–L2"
+      },
+      "line_voltage_l2_l3": {
+        "name": "Линейное напряжение L2–L3"
+      },
+      "line_voltage_l1_l3": {
+        "name": "Линейное напряжение L1–L3"
+      },
+      "current": {
+        "name": "Ток"
+      },
+      "current_neutral": {
+        "name": "Ток в нейтрали"
+      },
+      "current_l1": {
+        "name": "Ток L1"
+      },
+      "current_l2": {
+        "name": "Ток L2"
+      },
+      "current_l3": {
+        "name": "Ток L3"
+      },
+      "active_power": {
+        "name": "Активная мощность"
+      },
+      "active_power_l1": {
+        "name": "Активная мощность L1"
+      },
+      "active_power_l2": {
+        "name": "Активная мощность L2"
+      },
+      "active_power_l3": {
+        "name": "Активная мощность L3"
+      },
+      "apparent_power": {
+        "name": "Полная мощность"
+      },
+      "apparent_power_l1": {
+        "name": "Полная мощность L1"
+      },
+      "apparent_power_l2": {
+        "name": "Полная мощность L2"
+      },
+      "apparent_power_l3": {
+        "name": "Полная мощность L3"
+      },
+      "reactive_power": {
+        "name": "Реактивная мощность"
+      },
+      "reactive_power_l1": {
+        "name": "Реактивная мощность L1"
+      },
+      "reactive_power_l2": {
+        "name": "Реактивная мощность L2"
+      },
+      "reactive_power_l3": {
+        "name": "Реактивная мощность L3"
+      },
+      "power_factor": {
+        "name": "Коэффициент мощности"
+      },
+      "power_factor_l1": {
+        "name": "Коэффициент мощности L1"
+      },
+      "power_factor_l2": {
+        "name": "Коэффициент мощности L2"
+      },
+      "power_factor_l3": {
+        "name": "Коэффициент мощности L3"
+      },
+      "frequency": {
+        "name": "Частота сети"
+      },
+      "phase_angle_l1_l2": {
+        "name": "Угол между фазами L1–L2"
+      },
+      "phase_angle_l1_l3": {
+        "name": "Угол между фазами L1–L3"
+      },
+      "phase_angle_l2_l3": {
+        "name": "Угол между фазами L2–L3"
+      },
+      "voltage_thd_l1": {
+        "name": "Коэффициент гармоник напряжения L1"
+      },
+      "voltage_thd_l2": {
+        "name": "Коэффициент гармоник напряжения L2"
+      },
+      "voltage_thd_l3": {
+        "name": "Коэффициент гармоник напряжения L3"
+      },
+      "energy_total": {
+        "name": "Суммарная активная энергия"
+      },
+      "energy_total_reverse": {
+        "name": "Обратная активная энергия"
+      },
+      "energy_today": {
+        "name": "Энергия за сегодня"
+      },
+      "energy_yesterday": {
+        "name": "Энергия за вчера"
+      },
+      "energy_l1": {
+        "name": "Активная энергия L1"
+      },
+      "energy_l2": {
+        "name": "Активная энергия L2"
+      },
+      "energy_l3": {
+        "name": "Активная энергия L3"
+      },
+      "energy_tariff_1": {
+        "name": "Энергия (Тариф 1)"
+      },
+      "energy_tariff_2": {
+        "name": "Энергия (Тариф 2)"
+      },
+      "energy_tariff_3": {
+        "name": "Энергия (Тариф 3)"
+      },
+      "energy_tariff_4": {
+        "name": "Энергия (Тариф 4)"
+      },
+      "reactive_energy_total": {
+        "name": "Суммарная реактивная энергия"
+      },
+      "reactive_energy_total_reverse": {
+        "name": "Обратная реактивная энергия"
+      },
+      "reactive_energy_tariff_1": {
+        "name": "Реактивная энергия (Тариф 1)"
+      },
+      "reactive_energy_tariff_2": {
+        "name": "Реактивная энергия (Тариф 2)"
+      },
+      "reactive_energy_tariff_3": {
+        "name": "Реактивная энергия (Тариф 3)"
+      },
+      "reactive_energy_tariff_4": {
+        "name": "Реактивная энергия (Тариф 4)"
+      },
+      "internal_temperature": {
+        "name": "Внутренняя температура"
+      },
+      "active_tariff": {
+        "name": "Текущий тариф"
+      },
+      "battery_voltage": {
+        "name": "Напряжение батареи"
+      },
+      "operating_time": {
+        "name": "Время наработки"
+      },
+      "battery_operating_time": {
+        "name": "Время работы от батареи"
+      }
+    }
+  }
+}

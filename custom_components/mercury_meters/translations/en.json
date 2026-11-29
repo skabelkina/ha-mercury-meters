@@ -1,0 +1,364 @@
+{
+  "selector": {
+    "meter_model": {
+      "options": {
+        "mercury_200": "Mercury 200",
+        "mercury_206": "Mercury 206",
+        "mercury_150": "Mercury 150",
+        "mercury_203_2td": "Mercury 203.2TD",
+        "mercury_204": "Mercury 204",
+        "mercury_208": "Mercury 208",
+        "mercury_230": "Mercury 230",
+        "mercury_231": "Mercury 231",
+        "mercury_234": "Mercury 234",
+        "mercury_236": "Mercury 236",
+        "mercury_238": "Mercury 238",
+        "mercury_350": "Mercury 350"
+      }
+    }
+  },
+  "config": {
+    "abort": {
+      "already_configured": "This serial port or TCP gateway is already configured.",
+      "no_meters_configured": "No meters requiring authentication are configured.",
+      "reauth_successful": "Re-authentication was successful.",
+      "reconfigure_successful": "Connection settings were updated."
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to the serial port, TCP gateway, or meter.",
+      "invalid_address": "Enter a valid address for the selected meter model.",
+      "invalid_auth": "Authentication failed. Check the meter password.",
+      "invalid_host": "Enter a valid hostname or IP address.",
+      "invalid_name": "Meter name cannot be blank.",
+      "invalid_password": "Password must be 6 characters or 0x followed by 12 hex digits.",
+      "invalid_serial_port": "Enter a valid serial port path (e.g. /dev/ttyUSB0 or COM3)."
+    },
+    "step": {
+      "meter_model": {
+        "title": "Select Meter Model",
+        "description": "Choose the meter model.",
+        "data": {
+          "model": "Model"
+        }
+      },
+      "meter": {
+        "title": "Configure {model}",
+        "description": "Enter the parameters for {model}.",
+        "data": {
+          "name": "Name",
+          "address": "Address",
+          "tariffs": "Tariffs",
+          "password": "Password"
+        },
+        "data_description": {
+          "address": "RS-485 address (1–240, or 0 for a single meter), or serial number for Mercury 200/206.",
+          "tariffs": "Number of active tariffs (1–4).",
+          "password": "Level 1 password (default: 111111)."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate Meter",
+        "description": "Authentication failed for {name}. Enter the Level 1 password.",
+        "data": {
+          "subentry_id": "Meter",
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Level 1 password (default: 111111)."
+        }
+      },
+      "serial": {
+        "title": "Serial Port",
+        "description": "Select a serial port or enter a device path.",
+        "data": {
+          "serial_port": "Serial port",
+          "baudrate": "Baud rate"
+        },
+        "data_description": {
+          "serial_port": "Device path, e.g. /dev/serial/by-id/... or /dev/ttyUSB0.",
+          "baudrate": "Default is 9600."
+        }
+      },
+      "tcp": {
+        "title": "TCP Gateway",
+        "description": "Enter the host and port of your TCP-to-RS485 gateway.",
+        "data": {
+          "host": "Host",
+          "port": "Port"
+        },
+        "data_description": {
+          "host": "Hostname or IP address.",
+          "port": "TCP port (typically 4001 or 502)."
+        }
+      },
+      "user": {
+        "title": "Connection Type",
+        "description": "Choose how your meters are connected.",
+        "menu_options": {
+          "serial": "Serial port",
+          "tcp": "TCP gateway"
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "meter": {
+      "abort": {
+        "entry_not_loaded": "The parent connection entry must be loaded before managing meters.",
+        "reconfigure_successful": "Meter configuration was updated."
+      },
+      "entry_type": "Meter",
+      "error": {
+        "address_already_configured": "A meter with this address is already configured on this bus.",
+        "already_configured": "This meter is already configured on this bus.",
+        "broadcast_multiple_meters": "Broadcast address 0 can only be used with a single meter on the bus.",
+        "cannot_connect": "Failed to communicate with the meter.",
+        "invalid_address": "Enter a valid address for the selected meter model.",
+        "invalid_auth": "Authentication failed. Check the meter password.",
+        "invalid_name": "Meter name cannot be blank.",
+        "invalid_password": "Password must be 6 characters or 0x followed by 12 hex digits.",
+        "name_already_exists": "A meter with this name already exists on this bus."
+      },
+      "initiate_flow": {
+        "reconfigure": "Reconfigure meter",
+        "user": "Add meter"
+      },
+      "step": {
+        "meter": {
+          "title": "Add {model}",
+          "description": "Enter the parameters for {model}.",
+          "data": {
+            "name": "Name",
+            "address": "Address",
+            "tariffs": "Tariffs",
+            "password": "Password"
+          },
+          "data_description": {
+            "address": "RS-485 address (1–240, or 0 for a single meter), or serial number for Mercury 200/206.",
+            "tariffs": "Number of active tariffs (1–4).",
+            "password": "Level 1 password (default: 111111)."
+          }
+        },
+        "reconfigure": {
+          "title": "Reconfigure {model}",
+          "description": "Update settings for {model}.",
+          "data": {
+            "name": "Name",
+            "address": "Address",
+            "tariffs": "Tariffs",
+            "password": "New password"
+          },
+          "data_description": {
+            "address": "RS-485 address (1–240, or 0 for a single meter), or serial number for Mercury 200/206.",
+            "tariffs": "Number of active tariffs (1–4).",
+            "password": "Leave blank to keep the current password."
+          }
+        },
+        "user": {
+          "title": "Select Meter Model",
+          "description": "Choose the meter model.",
+          "data": {
+            "model": "Model"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "communication_error": {
+      "message": "Error communicating with Mercury meter {name}: {error}"
+    },
+    "invalid_auth": {
+      "message": "Authentication failed for Mercury meter {name}. Please update its password."
+    }
+  },
+  "entity": {
+    "number": {
+      "energy_tariff_1_offset": {
+        "name": "Energy tariff 1 offset"
+      },
+      "energy_tariff_2_offset": {
+        "name": "Energy tariff 2 offset"
+      },
+      "energy_tariff_3_offset": {
+        "name": "Energy tariff 3 offset"
+      },
+      "energy_tariff_4_offset": {
+        "name": "Energy tariff 4 offset"
+      }
+    },
+    "sensor": {
+      "voltage": {
+        "name": "Voltage"
+      },
+      "voltage_l1": {
+        "name": "Voltage L1"
+      },
+      "voltage_l2": {
+        "name": "Voltage L2"
+      },
+      "voltage_l3": {
+        "name": "Voltage L3"
+      },
+      "line_voltage_l1_l2": {
+        "name": "Line voltage L1-L2"
+      },
+      "line_voltage_l2_l3": {
+        "name": "Line voltage L2-L3"
+      },
+      "line_voltage_l1_l3": {
+        "name": "Line voltage L1-L3"
+      },
+      "current": {
+        "name": "Current"
+      },
+      "current_neutral": {
+        "name": "Neutral current"
+      },
+      "current_l1": {
+        "name": "Current L1"
+      },
+      "current_l2": {
+        "name": "Current L2"
+      },
+      "current_l3": {
+        "name": "Current L3"
+      },
+      "active_power": {
+        "name": "Active power"
+      },
+      "active_power_l1": {
+        "name": "Active power L1"
+      },
+      "active_power_l2": {
+        "name": "Active power L2"
+      },
+      "active_power_l3": {
+        "name": "Active power L3"
+      },
+      "apparent_power": {
+        "name": "Apparent power"
+      },
+      "apparent_power_l1": {
+        "name": "Apparent power L1"
+      },
+      "apparent_power_l2": {
+        "name": "Apparent power L2"
+      },
+      "apparent_power_l3": {
+        "name": "Apparent power L3"
+      },
+      "reactive_power": {
+        "name": "Reactive power"
+      },
+      "reactive_power_l1": {
+        "name": "Reactive power L1"
+      },
+      "reactive_power_l2": {
+        "name": "Reactive power L2"
+      },
+      "reactive_power_l3": {
+        "name": "Reactive power L3"
+      },
+      "power_factor": {
+        "name": "Power factor"
+      },
+      "power_factor_l1": {
+        "name": "Power factor L1"
+      },
+      "power_factor_l2": {
+        "name": "Power factor L2"
+      },
+      "power_factor_l3": {
+        "name": "Power factor L3"
+      },
+      "frequency": {
+        "name": "Frequency"
+      },
+      "phase_angle_l1_l2": {
+        "name": "Phase angle L1-L2"
+      },
+      "phase_angle_l1_l3": {
+        "name": "Phase angle L1-L3"
+      },
+      "phase_angle_l2_l3": {
+        "name": "Phase angle L2-L3"
+      },
+      "voltage_thd_l1": {
+        "name": "Voltage THD L1"
+      },
+      "voltage_thd_l2": {
+        "name": "Voltage THD L2"
+      },
+      "voltage_thd_l3": {
+        "name": "Voltage THD L3"
+      },
+      "energy_total": {
+        "name": "Total active energy"
+      },
+      "energy_total_reverse": {
+        "name": "Total reverse active energy"
+      },
+      "energy_today": {
+        "name": "Today energy"
+      },
+      "energy_yesterday": {
+        "name": "Yesterday energy"
+      },
+      "energy_l1": {
+        "name": "Active energy L1"
+      },
+      "energy_l2": {
+        "name": "Active energy L2"
+      },
+      "energy_l3": {
+        "name": "Active energy L3"
+      },
+      "energy_tariff_1": {
+        "name": "Energy tariff 1"
+      },
+      "energy_tariff_2": {
+        "name": "Energy tariff 2"
+      },
+      "energy_tariff_3": {
+        "name": "Energy tariff 3"
+      },
+      "energy_tariff_4": {
+        "name": "Energy tariff 4"
+      },
+      "reactive_energy_total": {
+        "name": "Total reactive energy"
+      },
+      "reactive_energy_total_reverse": {
+        "name": "Total reverse reactive energy"
+      },
+      "reactive_energy_tariff_1": {
+        "name": "Reactive energy tariff 1"
+      },
+      "reactive_energy_tariff_2": {
+        "name": "Reactive energy tariff 2"
+      },
+      "reactive_energy_tariff_3": {
+        "name": "Reactive energy tariff 3"
+      },
+      "reactive_energy_tariff_4": {
+        "name": "Reactive energy tariff 4"
+      },
+      "internal_temperature": {
+        "name": "Internal temperature"
+      },
+      "active_tariff": {
+        "name": "Active tariff"
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "operating_time": {
+        "name": "Operating time"
+      },
+      "battery_operating_time": {
+        "name": "Battery operating time"
+      }
+    }
+  }
+}

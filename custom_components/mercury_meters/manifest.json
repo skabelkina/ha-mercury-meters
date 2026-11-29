@@ -1,0 +1,14 @@
+{
+  "domain": "mercury_meters",
+  "name": "Mercury Power Meters",
+  "categories": ["energy.meters_monitoring"],
+  "codeowners": ["@skabelkina"],
+  "config_flow": true,
+  "documentation": "https://github.com/skabelkina/ha-mercury-meters",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/skabelkina/ha-mercury-meters/issues",
+  "loggers": ["custom_components.mercury_meters"],
+  "requirements": ["pyserial-asyncio-fast>=0.16"],
+  "version": "2.0.0"
+}

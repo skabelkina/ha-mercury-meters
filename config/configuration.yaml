@@ -1,0 +1,7 @@
+# Example configuration.yaml for local Mercury Power Meters integration development
+default_config:
+
+logger:
+  default: info
+  logs:
+    custom_components.mercury_meters: debug

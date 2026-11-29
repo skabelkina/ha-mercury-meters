@@ -1,0 +1,27 @@
+{
+  "entity": {
+    "sensor": {
+      "active_tariff": {
+        "default": "mdi:counter"
+      },
+      "phase_angle_l1_l2": {
+        "default": "mdi:angle-acute"
+      },
+      "phase_angle_l1_l3": {
+        "default": "mdi:angle-acute"
+      },
+      "phase_angle_l2_l3": {
+        "default": "mdi:angle-acute"
+      },
+      "voltage_thd_l1": {
+        "default": "mdi:sine-wave"
+      },
+      "voltage_thd_l2": {
+        "default": "mdi:sine-wave"
+      },
+      "voltage_thd_l3": {
+        "default": "mdi:sine-wave"
+      }
+    }
+  }
+}

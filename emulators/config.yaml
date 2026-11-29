@@ -1,0 +1,36 @@
+# Mercury Power Meters TCP Emulator Configuration
+# Launch with: python3 emulators/run.py
+
+meters:
+  # Three-phase Unified Mercury (Protocol v2, HEX password)
+  - model: "Mercury 236"
+    protocol: "v2"
+    phases: 3
+    host: "127.0.0.1"
+    port: 9701
+    address: 1
+    password: "111111"
+    password_encoding: "hex"
+    serial_number: [23, 60, 12, 34]
+
+  # Single-phase Mercury 206 (Protocol v1, 4-byte serial address, no password)
+  - model: "Mercury 206"
+    protocol: "v1"
+    extended_m206: true
+    host: "127.0.0.1"
+    port: 9702
+    address: 12345678
+    voltage: 231.4
+    current: 4.25
+    active_power: 950.0
+
+  # Single-phase Unified Mercury 203.2TD (Protocol v2, ASCII password)
+  - model: "Mercury 203.2TD"
+    protocol: "v2"
+    phases: 1
+    host: "127.0.0.1"
+    port: 9703
+    address: 20
+    password: "111111"
+    password_encoding: "ascii"
+    serial_number: [20, 32, 55, 77]

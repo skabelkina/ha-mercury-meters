@@ -1,0 +1,9 @@
+# Development and testing requirements for Mercury Power Meters integration
+homeassistant
+pyserial-asyncio-fast>=0.16
+pytest
+pytest-asyncio
+pytest-cov
+pytest-homeassistant-custom-component
+pyyaml
+ruff
