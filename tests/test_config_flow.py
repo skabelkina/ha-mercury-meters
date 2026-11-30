@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.const import (
@@ -15,6 +14,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import ConfigEntryNotReady
 
 from custom_components.mercury_meters.config_flow import SELECTED_SUBENTRY
 from custom_components.mercury_meters.const import (
@@ -172,68 +172,122 @@ async def test_user_serial_flow_and_duplicate_abort(
     hass: HomeAssistant,
     mock_client_io: dict[str, AsyncMock],
 ) -> None:
-    del mock_client_io
-    fake_port = SimpleNamespace(
-        device="/dev/ttyUSB0",
-        serial_number="FT123",
-        manufacturer="FTDI",
-        description="USB-RS485",
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
     )
-    with patch(
-        "custom_components.mercury_meters.config_flow.serial.tools.list_ports.comports",
-        return_value=[fake_port],
-    ):
-        result = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}
-        )
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"next_step_id": CONNECTION_TYPE_SERIAL}
-        )
-        assert result["step_id"] == CONNECTION_TYPE_SERIAL
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": CONNECTION_TYPE_SERIAL}
+    )
+    assert result["step_id"] == CONNECTION_TYPE_SERIAL
 
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {CONF_SERIAL_PORT: "   ", CONF_BAUDRATE: "9600"},
-        )
-        assert result["errors"] == {CONF_SERIAL_PORT: "invalid_serial_port"}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_SERIAL_PORT: "   ", CONF_BAUDRATE: "9600"},
+    )
+    assert result["errors"] == {CONF_SERIAL_PORT: "invalid_serial_port"}
 
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "57600"},
-        )
-        assert result["step_id"] == "meter_model"
+    # Offline ESPHome proxy stub surfaces as cannot_connect
+    mock_client_io["test_connection"].side_effect = ConfigEntryNotReady("not loaded")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "57600"},
+    )
+    assert result["errors"] == {"base": "cannot_connect"}
 
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_MODEL: MeterModel.MERCURY_234.value}
-        )
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"],
-            {
-                CONF_NAME: "Garage",
-                CONF_ADDRESS: 1,
-                CONF_TARIFFS: 2,
-                CONF_PASSWORD: "111111",
-            },
-        )
-        assert result["type"] is FlowResultType.CREATE_ENTRY
-        assert result["data"] == {
-            CONF_CONNECTION_TYPE: CONNECTION_TYPE_SERIAL,
-            CONF_SERIAL_PORT: "/dev/ttyUSB0",
-            CONF_BAUDRATE: 57600,
-        }
+    # Unexpected transport exception surfaces as unknown
+    mock_client_io["test_connection"].side_effect = RuntimeError("boom")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "57600"},
+    )
+    assert result["errors"] == {"base": "unknown"}
 
-        dup = await hass.config_entries.flow.async_init(
-            DOMAIN, context={"source": SOURCE_USER}
-        )
-        dup = await hass.config_entries.flow.async_configure(
-            dup["flow_id"], {"next_step_id": CONNECTION_TYPE_SERIAL}
-        )
-        dup = await hass.config_entries.flow.async_configure(
-            dup["flow_id"],
-            {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "9600"},
-        )
-        assert dup["type"] is FlowResultType.ABORT
-        assert dup["reason"] == "already_configured"
+    mock_client_io["test_connection"].side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "57600"},
+    )
+    assert result["step_id"] == "meter_model"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_MODEL: MeterModel.MERCURY_234.value}
+    )
+
+    # Unexpected error during meter probe surfaces as unknown
+    mock_client_io["read_device_info"].side_effect = RuntimeError("unexpected")
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Garage",
+            CONF_ADDRESS: 1,
+            CONF_TARIFFS: 2,
+            CONF_PASSWORD: "111111",
+        },
+    )
+    assert result["errors"] == {"base": "unknown"}
+
+    mock_client_io["read_device_info"].side_effect = None
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Garage",
+            CONF_ADDRESS: 1,
+            CONF_TARIFFS: 2,
+            CONF_PASSWORD: "111111",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == {
+        CONF_CONNECTION_TYPE: CONNECTION_TYPE_SERIAL,
+        CONF_SERIAL_PORT: "/dev/ttyUSB0",
+        CONF_BAUDRATE: 57600,
+    }
+
+    dup = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    dup = await hass.config_entries.flow.async_configure(
+        dup["flow_id"], {"next_step_id": CONNECTION_TYPE_SERIAL}
+    )
+    dup = await hass.config_entries.flow.async_configure(
+        dup["flow_id"],
+        {CONF_SERIAL_PORT: "/dev/ttyUSB0", CONF_BAUDRATE: "9600"},
+    )
+    assert dup["type"] is FlowResultType.ABORT
+    assert dup["reason"] == "already_configured"
+
+
+async def test_user_esphome_serial_proxy_title(
+    hass: HomeAssistant,
+    mock_client_io: dict[str, AsyncMock],
+) -> None:
+    del mock_client_io
+    proxy_url = "esphome-hass://esphome/01JENTRYID?port_name=RS485+Cabinet"
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": CONNECTION_TYPE_SERIAL}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {CONF_SERIAL_PORT: proxy_url, CONF_BAUDRATE: "9600"},
+    )
+    assert result["step_id"] == "meter_model"
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_MODEL: MeterModel.MERCURY_236.value}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {
+            CONF_NAME: "Cabinet",
+            CONF_ADDRESS: 0,
+            CONF_TARIFFS: 2,
+            CONF_PASSWORD: "111111",
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "Mercury (ESPHome: RS485 Cabinet)"
 
 
 async def test_reconfigure_bus_flow(
@@ -249,6 +303,8 @@ async def test_reconfigure_bus_flow(
     other_entry.add_to_hass(hass)
 
     result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "reconfigure"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": CONNECTION_TYPE_TCP}
     )
@@ -259,6 +315,8 @@ async def test_reconfigure_bus_flow(
     assert result["reason"] == "already_configured"
 
     result = await entry.start_reconfigure_flow(hass)
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "reconfigure"
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": CONNECTION_TYPE_TCP}
     )

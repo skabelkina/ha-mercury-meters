@@ -4,11 +4,12 @@
   "categories": ["energy.meters_monitoring"],
   "codeowners": ["@skabelkina"],
   "config_flow": true,
+  "dependencies": ["usb"],
   "documentation": "https://github.com/skabelkina/ha-mercury-meters",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/skabelkina/ha-mercury-meters/issues",
-  "loggers": ["custom_components.mercury_meters"],
-  "requirements": ["pyserial-asyncio-fast>=0.16"],
-  "version": "2.0.0"
+  "loggers": ["serialx"],
+  "requirements": ["serialx>=1.0.0"],
+  "version": "2.1.0"
 }

@@ -31,7 +31,8 @@
       "invalid_host": "Enter a valid hostname or IP address.",
       "invalid_name": "Meter name cannot be blank.",
       "invalid_password": "Password must be 6 characters or 0x followed by 12 hex digits.",
-      "invalid_serial_port": "Enter a valid serial port path (e.g. /dev/ttyUSB0 or COM3)."
+      "invalid_serial_port": "Enter a valid serial port path or URL (e.g. /dev/serial/by-id/..., COM3, or rfc2217://...).",
+      "unknown": "Unexpected error."
     },
     "step": {
       "meter_model": {
@@ -67,15 +68,23 @@
           "password": "Level 1 password (default: 111111)."
         }
       },
+      "reconfigure": {
+        "title": "Reconfigure Connection",
+        "description": "Choose the updated connection type for this RS-485 bus.",
+        "menu_options": {
+          "serial": "Serial port or ESPHome proxy",
+          "tcp": "TCP gateway"
+        }
+      },
       "serial": {
         "title": "Serial Port",
-        "description": "Select a serial port or enter a device path.",
+        "description": "Select a local serial port, an ESPHome serial proxy, or enter a custom serial URL.",
         "data": {
           "serial_port": "Serial port",
           "baudrate": "Baud rate"
         },
         "data_description": {
-          "serial_port": "Device path, e.g. /dev/serial/by-id/... or /dev/ttyUSB0.",
+          "serial_port": "Local device (/dev/serial/by-id/...), ESPHome serial proxy, or serialx URL (e.g. rfc2217:// or socket://).",
           "baudrate": "Default is 9600."
         }
       },
@@ -95,7 +104,7 @@
         "title": "Connection Type",
         "description": "Choose how your meters are connected.",
         "menu_options": {
-          "serial": "Serial port",
+          "serial": "Serial port or ESPHome proxy",
           "tcp": "TCP gateway"
         }
       }
@@ -117,7 +126,8 @@
         "invalid_auth": "Authentication failed. Check the meter password.",
         "invalid_name": "Meter name cannot be blank.",
         "invalid_password": "Password must be 6 characters or 0x followed by 12 hex digits.",
-        "name_already_exists": "A meter with this name already exists on this bus."
+        "name_already_exists": "A meter with this name already exists on this bus.",
+        "unknown": "Unexpected error."
       },
       "initiate_flow": {
         "reconfigure": "Reconfigure meter",

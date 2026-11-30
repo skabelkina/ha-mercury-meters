@@ -1,6 +1,6 @@
 # Development and testing requirements for Mercury Power Meters integration
 homeassistant
-pyserial-asyncio-fast>=0.16
+serialx>=1.0.0
 pytest
 pytest-asyncio
 pytest-cov

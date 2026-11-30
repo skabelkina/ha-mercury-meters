@@ -5,9 +5,11 @@ from __future__ import annotations
 from unittest.mock import AsyncMock
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
+from custom_components.mercury_meters import async_remove_config_entry_device
 from custom_components.mercury_meters.const import DOMAIN
 from custom_components.mercury_meters.device_specs import MeterModel
 from custom_components.mercury_meters.exceptions import (
@@ -122,6 +124,28 @@ async def test_multi_meter_partial_offline_still_loads_healthy_meter(
     assert state_m2 is not None
     assert state_m2.state == "unavailable"
 
+    # When Meter 2 comes back online, metadata and sw_version recover lazily
+    mock_client_io["read_device_info"].side_effect = None
+    mock_client_io["read_device_info"].return_value = DeviceInfoData(
+        network_address=2, serial_number="22222222", firmware_version="9.3.0"
+    )
+    meter2_id = next(
+        sid for sid, sub in entry.subentries.items() if sub.title == "Meter 2"
+    )
+    await entry.runtime_data.coordinators[meter2_id].async_refresh()
+    await hass.async_block_till_done()
+
+    state_m2_recovered = hass.states.get("sensor.meter_2_voltage_l1")
+    assert state_m2_recovered is not None
+    assert state_m2_recovered.state == "230.15"
+
+    dev_reg = dr.async_get(hass)
+    meter2_dev = dev_reg.async_get_device_by_identifier(
+        (DOMAIN, "22222222"), entry.entry_id
+    )
+    assert meter2_dev is not None
+    assert meter2_dev.sw_version == "9.3.0"
+
 
 async def test_remove_subentry_cleans_up_device_and_entities(
     hass: HomeAssistant,
@@ -170,3 +194,31 @@ async def test_remove_subentry_cleans_up_device_and_entities(
         e.config_subentry_id != meter2_id
         for e in er.async_entries_for_config_entry(ent_reg, entry.entry_id)
     )
+
+
+async def test_stop_event_closes_transport_and_stale_device_removal(
+    hass: HomeAssistant,
+    mock_client_io: dict[str, AsyncMock],
+) -> None:
+    entry = make_tcp_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    dev_reg = dr.async_get(hass)
+    active_device = dev_reg.async_get_device_by_identifier(
+        (DOMAIN, "23601234"), entry.entry_id
+    )
+    assert active_device is not None
+    assert not await async_remove_config_entry_device(hass, entry, active_device)
+
+    stale_device = dev_reg.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "stale-serial")},
+        name="Old Meter",
+    )
+    assert await async_remove_config_entry_device(hass, entry, stale_device)
+
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    await hass.async_block_till_done()
+    mock_client_io["close"].assert_awaited_once()

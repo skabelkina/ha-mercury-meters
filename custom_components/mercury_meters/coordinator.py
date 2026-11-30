@@ -6,8 +6,9 @@ import logging
 from typing import TYPE_CHECKING
 
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import BaseMercuryClient
@@ -46,6 +47,7 @@ class MercuryCoordinator(DataUpdateCoordinator[MeterData]):
             config_entry=config_entry,
             name=f"{client.spec.model_name} {subentry.title}",
             update_interval=DEFAULT_SCAN_INTERVAL,
+            always_update=False,
         )
         self.subentry = subentry
         self.client = client
@@ -76,6 +78,7 @@ class MercuryCoordinator(DataUpdateCoordinator[MeterData]):
             4,
         )
 
+    @callback
     def async_set_tariff_offset(self, tariff: int, offset: float) -> None:
         """Update and persist a per-tariff energy offset and notify entities."""
         rounded = round(float(offset), 4)
@@ -137,9 +140,28 @@ class MercuryCoordinator(DataUpdateCoordinator[MeterData]):
             ) from err
         self.auth_failed = False
 
+    @callback
+    def _async_update_device_registry(self, identifier: str) -> None:
+        """Update Device Registry metadata once live device info is read."""
+        if self.device_info_data is None:
+            return
+        dev_reg = dr.async_get(self.hass)
+        device = dev_reg.async_get_device(identifiers={(DOMAIN, identifier)})
+        if device is None:
+            return
+        dev_reg.async_update_device(
+            device.id,
+            sw_version=self.sw_version,
+            serial_number=self.serial_number,
+        )
+
     async def _async_update_data(self) -> MeterData:
         """Fetch latest readings from the Mercury meter."""
         try:
+            if self.device_info_data is None:
+                existing_id = self.device_identifier
+                self.device_info_data = await self.client.async_read_device_info()
+                self._async_update_device_registry(existing_id)
             data = await self.client.async_poll()
         except MercuryAuthError as err:
             self.auth_failed = True

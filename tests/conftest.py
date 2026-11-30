@@ -8,8 +8,9 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigSubentryData
 from homeassistant.const import CONF_ADDRESS, CONF_HOST, CONF_PASSWORD, CONF_PORT
+from homeassistant.core import HomeAssistant
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_component
 
 from custom_components.mercury_meters.const import (
     CONF_CONNECTION_TYPE,
@@ -36,6 +37,14 @@ def auto_enable_custom_integrations(
 ) -> None:
     """Enable loading custom integrations in all HA tests."""
     del enable_custom_integrations
+
+
+@pytest.fixture(autouse=True)
+def auto_mock_usb(request: pytest.FixtureRequest) -> None:
+    """Mock the usb dependency in tests that instantiate HomeAssistant."""
+    if "hass" in request.fixturenames:
+        hass: HomeAssistant = request.getfixturevalue("hass")
+        mock_component(hass, "usb")
 
 
 @pytest.fixture

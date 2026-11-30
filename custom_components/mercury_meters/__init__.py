@@ -7,10 +7,10 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD
-from homeassistant.core import HomeAssistant
+from homeassistant.const import CONF_ADDRESS, CONF_PASSWORD, EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr
 
 from .client import create_meter_client
 from .const import (
@@ -124,6 +124,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: MercuryConfigEntry) -> b
         reload_signature=_entry_reload_signature(entry),
     )
 
+    async def _async_close_on_stop(_event: Event) -> None:
+        await transport.async_close()
+
+    entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _async_close_on_stop)
+    )
     entry.async_on_unload(entry.add_update_listener(async_update_listener))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -144,3 +150,17 @@ async def async_unload_entry(hass: HomeAssistant, entry: MercuryConfigEntry) -> 
     if unload_ok:
         await entry.runtime_data.transport.async_close()
     return unload_ok
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant,
+    entry: MercuryConfigEntry,
+    device_entry: dr.DeviceEntry,
+) -> bool:
+    """Allow removing a device if it no longer matches an active meter."""
+    del hass
+    active_ids = {
+        (DOMAIN, coordinator.device_identifier)
+        for coordinator in entry.runtime_data.coordinators.values()
+    }
+    return not (device_entry.identifiers & active_ids)

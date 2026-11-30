@@ -9,8 +9,7 @@ import logging
 from typing import Any, Self
 
 from homeassistant.const import CONF_HOST, CONF_PORT
-import serial
-import serial_asyncio_fast
+from serialx import Parity, SerialException, StopBits, open_serial_connection
 
 from .const import (
     CONF_BAUDRATE,
@@ -98,12 +97,12 @@ class MercuryTransport:
                     (
                         self._reader,
                         self._writer,
-                    ) = await serial_asyncio_fast.open_serial_connection(
+                    ) = await open_serial_connection(
                         url=self.serial_port,
                         baudrate=self.baudrate,
-                        bytesize=serial.EIGHTBITS,
-                        parity=serial.PARITY_NONE,
-                        stopbits=serial.STOPBITS_ONE,
+                        bytesize=8,
+                        parity=Parity.NONE,
+                        stopbits=StopBits.ONE,
                     )
                     _LOGGER.debug(
                         "Opened serial port %s at %d baud",
@@ -117,7 +116,7 @@ class MercuryTransport:
                         self.host, self.port
                     )
                     _LOGGER.debug("Connected to TCP bridge %s:%d", self.host, self.port)
-        except (OSError, TimeoutError, serial.SerialException) as err:
+        except (OSError, TimeoutError, SerialException) as err:
             await self._async_close_locked()
             raise MercuryConnectionError(
                 f"Unable to connect to {self.endpoint}: {err}"
@@ -160,13 +159,7 @@ class MercuryTransport:
 
     async def _async_drain_stale_input(self) -> None:
         """Discard stale buffered bytes, reconnecting if the remote closed EOF."""
-        reader, writer = self._require_streams()
-
-        # Flush hardware serial input buffer when using serial_asyncio_fast
-        raw_serial = getattr(writer.transport, "serial", None)
-        if raw_serial is not None and hasattr(raw_serial, "reset_input_buffer"):
-            with suppress(OSError, serial.SerialException):
-                raw_serial.reset_input_buffer()
+        reader, _ = self._require_streams()
 
         while True:
             try:
@@ -213,7 +206,7 @@ class MercuryTransport:
                             await self._async_close_locked()
                             break
                         buf.extend(chunk)
-        except (OSError, serial.SerialException) as err:
+        except (OSError, SerialException) as err:
             await self._async_close_locked()
             raise MercuryConnectionError(
                 f"Communication error on {self.endpoint}: {err}"

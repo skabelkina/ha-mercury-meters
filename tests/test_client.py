@@ -7,7 +7,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from homeassistant.exceptions import ConfigEntryNotReady
 import pytest
+from serialx import Parity, SerialException, StopBits
 
 from custom_components.mercury_meters.client import (
     MercuryV1Client,
@@ -371,7 +373,7 @@ async def test_serial_transport_open_and_error() -> None:
     mock_writer.transport = MagicMock()
 
     with patch(
-        "custom_components.mercury_meters.transport.serial_asyncio_fast.open_serial_connection",
+        "custom_components.mercury_meters.transport.open_serial_connection",
         new_callable=AsyncMock,
         return_value=(mock_reader, mock_writer),
     ) as mock_open:
@@ -381,15 +383,21 @@ async def test_serial_transport_open_and_error() -> None:
             baudrate=57600,
         )
         await transport.async_test_connection()
-        mock_open.assert_awaited_once()
+        mock_open.assert_awaited_once_with(
+            url="/dev/ttyUSB0",
+            baudrate=57600,
+            bytesize=8,
+            parity=Parity.NONE,
+            stopbits=StopBits.ONE,
+        )
         assert transport.endpoint == "/dev/ttyUSB0"
         await transport.async_close()
         mock_writer.close.assert_called_once()
 
     with patch(
-        "custom_components.mercury_meters.transport.serial_asyncio_fast.open_serial_connection",
+        "custom_components.mercury_meters.transport.open_serial_connection",
         new_callable=AsyncMock,
-        side_effect=OSError("Permission denied"),
+        side_effect=SerialException("Permission denied"),
     ):
         bad_transport = MercuryTransport(
             connection_type=CONNECTION_TYPE_SERIAL,
@@ -397,3 +405,16 @@ async def test_serial_transport_open_and_error() -> None:
         )
         with pytest.raises(MercuryConnectionError):
             await bad_transport.async_test_connection()
+
+    # ESPHome serial proxy stub raises ConfigEntryNotReady and must propagate
+    with patch(
+        "custom_components.mercury_meters.transport.open_serial_connection",
+        new_callable=AsyncMock,
+        side_effect=ConfigEntryNotReady("ESPHome has not loaded yet"),
+    ):
+        proxy_transport = MercuryTransport(
+            connection_type=CONNECTION_TYPE_SERIAL,
+            serial_port="esphome-hass://esphome/entry1?port_name=RS485",
+        )
+        with pytest.raises(ConfigEntryNotReady):
+            await proxy_transport.async_test_connection()

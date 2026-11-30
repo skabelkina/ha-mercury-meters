@@ -22,7 +22,7 @@
 
 Интеграция Home Assistant для электросчётчиков **Инкотекс Меркурий** по RS-485 (USB-RS485 адаптер или TCP-RS485 шлюз). На одной шине могут работать несколько счётчиков, в том числе разных моделей.
 
-Требуется Home Assistant 2025.6+. Только чтение: настройки, часы и реле счётчика не изменяются.
+Требуется Home Assistant 2026.5+. Только чтение: настройки, часы и реле счётчика не изменяются.
 
 > [!NOTE]
 > Это неофициальная пользовательская интеграция, не аффилированная с компанией Инкотекс.
@@ -85,7 +85,7 @@
 
 Home Assistant integration for **Incotex Mercury** electricity meters over RS-485 (USB/RS-485 adapter or transparent TCP-to-RS485 gateway). Multiple meters, including mixed models, can share one RS-485 bus.
 
-Requires Home Assistant 2025.6+. Read-only: meter settings, clock, and relays are never modified.
+Requires Home Assistant 2026.5+. Read-only: meter settings, clock, and relays are never modified.
 
 > [!NOTE]
 > This is an unofficial community integration and is not affiliated with or endorsed by Incotex.

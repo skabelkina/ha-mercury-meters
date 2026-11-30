@@ -33,14 +33,17 @@ def test_manifest_and_hacs_json() -> None:
     assert manifest["iot_class"] == "local_polling"
     assert "ha-mercury-meters" in manifest["documentation"]
     assert "ha-mercury-meters" in manifest["issue_tracker"]
-    assert "pyserial-asyncio-fast" in manifest["requirements"][0]
-    assert all("pyserial-asyncio==" not in req for req in manifest["requirements"])
+    assert "usb" in manifest["dependencies"]
+    assert "serialx" in manifest["loggers"]
+    assert "serialx" in manifest["requirements"][0]
+    assert all("pyserial" not in req for req in manifest["requirements"])
     assert {
         "version",
         "documentation",
         "issue_tracker",
         "categories",
         "codeowners",
+        "dependencies",
     } <= set(manifest)
 
     hacs = json.loads((REPO_ROOT / "hacs.json").read_text(encoding="utf-8"))
@@ -55,6 +58,7 @@ def test_manifest_and_hacs_json() -> None:
         "persistent_directory",
     }
     assert hacs["name"] == "Mercury Power Meters"
+    assert hacs["homeassistant"] == "2026.5.0"
     assert set(hacs.keys()).issubset(allowed_hacs_keys)
     assert not (COMPONENT_DIR / "strings.json").exists()
     assert not (REPO_ROOT / "info.md").exists()

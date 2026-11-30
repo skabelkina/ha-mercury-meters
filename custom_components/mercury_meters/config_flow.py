@@ -4,8 +4,9 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
-import os
+import logging
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
@@ -26,8 +27,8 @@ from homeassistant.const import (
     CONF_PORT,
 )
 from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv, selector
-import serial.tools.list_ports
 import voluptuous as vol
 
 from .client import create_meter_client, validate_meter_password
@@ -61,6 +62,8 @@ from .exceptions import (
 from .protocol_common import DeviceInfoData
 from .transport import MercuryTransport
 
+_LOGGER = logging.getLogger(__name__)
+
 SELECTED_SUBENTRY = "subentry_id"
 
 _PASSWORD_SELECTOR = selector.TextSelector(
@@ -91,56 +94,19 @@ TCP_SCHEMA = vol.Schema(
 )
 
 
-def _list_serial_ports() -> list[tuple[str, str]]:
-    """List local serial ports preferring persistent /dev/serial/by-id paths."""
-    by_id_dir = "/dev/serial/by-id"
-    realpath_to_by_id: dict[str, str] = {}
-    if os.path.isdir(by_id_dir):
-        for entry in os.scandir(by_id_dir):
-            if entry.is_symlink():
-                realpath_to_by_id[os.path.realpath(entry.path)] = entry.path
-
-    ports: list[tuple[str, str]] = []
-    for port in serial.tools.list_ports.comports():
-        device = realpath_to_by_id.get(os.path.realpath(port.device), port.device)
-        details = port.manufacturer or port.description or "serial"
-        label = (
-            f"{device} ({details}, s/n: {port.serial_number})"
-            if port.serial_number
-            else f"{device} ({details})"
-        )
-        ports.append((device, label))
-    return ports
-
-
-def _serial_schema(ports: list[tuple[str, str]]) -> vol.Schema:
-    """Build schema for serial port configuration."""
-    port_field: Any = (
-        selector.SelectSelector(
-            selector.SelectSelectorConfig(
-                options=[
-                    selector.SelectOptionDict(value=dev, label=label)
-                    for dev, label in ports
-                ],
-                custom_value=True,
-                mode=selector.SelectSelectorMode.DROPDOWN,
+SERIAL_SCHEMA = vol.Schema(
+    {
+        vol.Required(CONF_SERIAL_PORT): selector.SerialPortSelector(),
+        vol.Required(CONF_BAUDRATE, default=str(DEFAULT_BAUDRATE)): (
+            selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=[str(rate) for rate in SUPPORTED_BAUDRATES],
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
             )
-        )
-        if ports
-        else cv.string
-    )
-    baud_selector = selector.SelectSelector(
-        selector.SelectSelectorConfig(
-            options=[str(rate) for rate in SUPPORTED_BAUDRATES],
-            mode=selector.SelectSelectorMode.DROPDOWN,
-        )
-    )
-    return vol.Schema(
-        {
-            vol.Required(CONF_SERIAL_PORT): port_field,
-            vol.Required(CONF_BAUDRATE, default=str(DEFAULT_BAUDRATE)): baud_selector,
-        }
-    )
+        ),
+    }
+)
 
 
 def _meter_schema(
@@ -194,7 +160,13 @@ def _bus_unique_id(conn_data: Mapping[str, Any]) -> str:
 def _bus_title(conn_data: Mapping[str, Any]) -> str:
     """Compute display title for an RS-485 bus config entry."""
     if conn_data[CONF_CONNECTION_TYPE] == CONNECTION_TYPE_SERIAL:
-        return f"Mercury ({conn_data[CONF_SERIAL_PORT]})"
+        serial_port = str(conn_data[CONF_SERIAL_PORT])
+        parsed = urlparse(serial_port)
+        if parsed.scheme in ("esphome-hass", "esphome"):
+            port_name = parse_qs(parsed.query).get("port_name", [None])[0]
+            if port_name:
+                return f"Mercury (ESPHome: {port_name})"
+        return f"Mercury ({serial_port})"
     return f"Mercury ({conn_data[CONF_HOST]}:{conn_data[CONF_PORT]})"
 
 
@@ -295,8 +267,11 @@ async def _async_validate_meter(
         info, extra_data = await client.async_validate_and_read_info()
     except MercuryAuthError:
         return None, {}, {"base": "invalid_auth"}
-    except MercuryError:
+    except MercuryError, ConfigEntryNotReady:
         return None, {}, {"base": "cannot_connect"}
+    except Exception:
+        _LOGGER.exception("Unexpected error validating Mercury meter")
+        return None, {}, {"base": "unknown"}
     return info, extra_data, {}
 
 
@@ -480,7 +455,7 @@ class MercuryConfigFlow(ConfigFlow, domain=DOMAIN):
         """Start reconfiguration of the bus connection."""
         del user_input
         return self.async_show_menu(
-            step_id="user",
+            step_id="reconfigure",
             menu_options=[CONNECTION_TYPE_SERIAL, CONNECTION_TYPE_TCP],
         )
 
@@ -519,8 +494,11 @@ class MercuryConfigFlow(ConfigFlow, domain=DOMAIN):
         transport = MercuryTransport.from_config(conn_data)
         try:
             await transport.async_test_connection()
-        except MercuryConnectionError:
+        except MercuryConnectionError, ConfigEntryNotReady:
             return {"base": "cannot_connect"}
+        except Exception:
+            _LOGGER.exception("Unexpected error testing Mercury bus transport")
+            return {"base": "unknown"}
         finally:
             await transport.async_close()
         return {}
@@ -528,9 +506,8 @@ class MercuryConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_serial(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Configure a local RS-485 serial port and baud rate."""
+        """Configure a local, proxied, or network serial port and baud rate."""
         errors: dict[str, str] = {}
-        ports = await self.hass.async_add_executor_job(_list_serial_ports)
 
         if user_input is not None:
             serial_port = str(user_input[CONF_SERIAL_PORT]).strip()
@@ -557,17 +534,10 @@ class MercuryConfigFlow(ConfigFlow, domain=DOMAIN):
                     CONF_SERIAL_PORT: entry_data.get(CONF_SERIAL_PORT, ""),
                     CONF_BAUDRATE: str(entry_data.get(CONF_BAUDRATE, DEFAULT_BAUDRATE)),
                 }
-        elif ports:
-            suggested = {
-                CONF_SERIAL_PORT: ports[0][0],
-                CONF_BAUDRATE: str(DEFAULT_BAUDRATE),
-            }
 
         return self.async_show_form(
             step_id=CONNECTION_TYPE_SERIAL,
-            data_schema=self.add_suggested_values_to_schema(
-                _serial_schema(ports), suggested
-            ),
+            data_schema=self.add_suggested_values_to_schema(SERIAL_SCHEMA, suggested),
             errors=errors,
         )
 
