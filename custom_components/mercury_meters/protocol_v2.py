@@ -1,7 +1,6 @@
 """Unified Mercury (Protocol v2) framing, validation, and binary decoders.
 
-Implements the Incotex binary RS-485 protocol documented in
-``docs/merkuriy-sistema-komand-ver-1-ot-2024-08-30.pdf`` for single-phase
+Implements the Incotex binary RS-485 protocol for single-phase
 (150, 203.2TD, 204, 208) and three-phase (230, 231, 234, 236, 238, 350) meters.
 """
 

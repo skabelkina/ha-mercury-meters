@@ -1,8 +1,7 @@
 """Mercury 200 / 206 (Protocol v1) framing, validation, and BCD decoders.
 
-Implements the stateless 4-byte address RS-485 binary protocol documented in
-``docs/mercury-protocol-obmena-1.pdf`` for single-phase Mercury 200 and 206
-electricity meters.
+Implements the stateless 4-byte address RS-485 binary protocol for single-phase
+Mercury 200 and 206 electricity meters.
 """
 
 from __future__ import annotations

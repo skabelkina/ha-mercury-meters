@@ -163,8 +163,6 @@ ruff format --check .
 pytest --cov=custom_components.mercury_meters --cov-report=term-missing
 ```
 
-Official Incotex protocol specifications are in `docs/`.
-
 ---
 
 Licensed under the [Apache License 2.0](LICENSE).
